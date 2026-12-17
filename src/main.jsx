@@ -1,0 +1,146 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import * as XLSX from 'xlsx';
+import './styles.css';
+
+const STORAGE_KEY = 'inventory-builder-state-v1';
+
+function emptyState() {
+  return { catalog: [], selectedIds: [], quantities: {}, notes: {}, inventoryName: 'Новая инвентаризация' };
+}
+
+function readState() {
+  try {
+    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (value && Array.isArray(value.catalog)) return { ...emptyState(), ...value };
+  } catch { /* use empty state */ }
+  return emptyState();
+}
+
+function normalizeProduct(row, index) {
+  const name = String(row.name ?? row.Наименование ?? row.title ?? '').trim();
+  if (!name) return null;
+  const id = String(row.id ?? row.article ?? row.code ?? `${name}-${index}`).trim();
+  return {
+    id,
+    name,
+    code: String(row.code ?? row.Артикул ?? row.article ?? '').trim(),
+    article: String(row.article ?? row.Артикул ?? '').trim(),
+    unit: String(row.unit ?? row.uom?.name ?? row.Единица ?? row['Единица измерения'] ?? '').trim(),
+    archived: Boolean(row.archived),
+  };
+}
+
+function extractRows(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.rows)) return payload.rows;
+  if (Array.isArray(payload?.data?.rows)) return payload.data.rows;
+  return [];
+}
+
+function mergeCatalog(filesPayloads) {
+  const seen = new Map();
+  filesPayloads.flatMap(extractRows).forEach((row, index) => {
+    const product = normalizeProduct(row, index);
+    if (product && !seen.has(product.id)) seen.set(product.id, product);
+  });
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+}
+
+function formatNumber(value) {
+  if (value === '' || value === null || value === undefined) return '';
+  return String(value).replace('.', ',');
+}
+
+function App() {
+  const [state, setState] = useState(readState);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const fileInput = useRef(null);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }, [state]);
+
+  const selected = useMemo(() => new Set(state.selectedIds), [state.selectedIds]);
+  const selectedProducts = useMemo(() => state.catalog.filter((product) => selected.has(product.id)), [state.catalog, selected]);
+  const enteredCount = selectedProducts.filter((product) => state.quantities[product.id] !== undefined && state.quantities[product.id] !== '').length;
+  const filteredCatalog = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase('ru');
+    return state.catalog.filter((product) => {
+      const matchesQuery = !needle || [product.name, product.code, product.article].join(' ').toLocaleLowerCase('ru').includes(needle);
+      if (!matchesQuery) return false;
+      if (filter === 'selected') return selected.has(product.id);
+      if (filter === 'remaining') return selected.has(product.id) && (state.quantities[product.id] === undefined || state.quantities[product.id] === '');
+      return true;
+    });
+  }, [filter, query, selected, state.catalog, state.quantities]);
+
+  const persistCatalog = (catalog) => setState((current) => ({ ...current, catalog, selectedIds: [], quantities: {}, notes: {} }));
+
+  const onFiles = async (event) => {
+    const files = [...(event.target.files || [])];
+    event.target.value = '';
+    if (!files.length) return;
+    setBusy(true); setError('');
+    try {
+      const payloads = await Promise.all(files.map(async (file) => JSON.parse(await file.text())));
+      const catalog = mergeCatalog(payloads);
+      if (!catalog.length) throw new Error('В выбранном JSON не найден массив товаров rows.');
+      persistCatalog(catalog);
+      setMessage(`Загружено товаров: ${catalog.length}`);
+      window.setTimeout(() => setMessage(''), 2200);
+    } catch (caught) {
+      setError(caught.message || 'Не удалось прочитать JSON-файл.');
+    } finally { setBusy(false); }
+  };
+
+  const toggleProduct = (id) => setState((current) => ({ ...current, selectedIds: current.selectedIds.includes(id) ? current.selectedIds.filter((value) => value !== id) : [...current.selectedIds, id] }));
+  const updateQuantity = (id, value) => setState((current) => ({ ...current, quantities: { ...current.quantities, [id]: value.replace(',', '.').replace(/[^\d.]/g, '') } }));
+  const updateNote = (id, value) => setState((current) => ({ ...current, notes: { ...current.notes, [id]: value } }));
+  const removeProduct = (id) => setState((current) => ({ ...current, selectedIds: current.selectedIds.filter((value) => value !== id), quantities: Object.fromEntries(Object.entries(current.quantities).filter(([key]) => key !== id)), notes: Object.fromEntries(Object.entries(current.notes).filter(([key]) => key !== id)) }));
+
+  const exportXlsx = () => {
+    const rows = selectedProducts.map((product, index) => ({
+      '№': index + 1,
+      'Товар': product.name,
+      'Код': product.code || product.article,
+      'Единица': product.unit,
+      'Фактический остаток': state.quantities[product.id] === undefined ? '' : Number(state.quantities[product.id]),
+      'Комментарий': state.notes[product.id] || '',
+    }));
+    if (!rows.length) { setError('Сначала добавьте товары в инвентаризацию.'); return; }
+    const sheet = XLSX.utils.json_to_sheet(rows);
+    sheet['!cols'] = [{ wch: 6 }, { wch: 42 }, { wch: 18 }, { wch: 14 }, { wch: 24 }, { wch: 38 }];
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, sheet, 'Инвентаризация');
+    XLSX.writeFile(workbook, `${state.inventoryName || 'инвентаризация'}.xlsx`);
+    setMessage('Таблица сохранена');
+    window.setTimeout(() => setMessage(''), 2200);
+  };
+
+  const resetInventory = () => setState((current) => ({ ...current, selectedIds: [], quantities: {}, notes: {}, inventoryName: 'Новая инвентаризация' }));
+
+  return <div className="app-shell">
+    <header className="topbar">
+      <div className="brand"><div className="brand-mark">✓</div><div><p className="eyebrow">WAREHOUSE TOOL</p><h1>Инвентаризация</h1></div></div>
+      <div className="top-actions"><button className="button ghost" type="button" onClick={() => fileInput.current?.click()}>{busy ? 'Читаем…' : 'Загрузить ассортимент'}</button><input ref={fileInput} hidden type="file" multiple accept=".json,application/json" onChange={onFiles} /><button className="button primary" type="button" onClick={exportXlsx}>Скачать XLSX</button></div>
+    </header>
+    {error && <div className="banner error">{error}<button onClick={() => setError('')} aria-label="Закрыть">×</button></div>}
+    {message && <div className="banner success">{message}</div>}
+    {!state.catalog.length ? <main className="empty-state"><div className="empty-icon">↥</div><h2>Загрузите ассортимент</h2><p>Выберите один или несколько JSON-файлов из <code>server/data</code>. Файлы читаются только в этом браузере и никуда не отправляются.</p><button className="button primary large" type="button" onClick={() => fileInput.current?.click()}>Выбрать JSON-файлы</button><div className="file-tip">Можно выбрать одновременно <strong>products.json</strong> и <strong>products_offset=1000.json</strong></div></main> : <main className="workspace">
+      <section className="inventory-panel">
+        <div className="panel-heading"><div><p className="eyebrow">ТЕКУЩАЯ СЕССИЯ</p><input className="inventory-title" value={state.inventoryName} onChange={(event) => setState((current) => ({ ...current, inventoryName: event.target.value }))} /></div><button className="button text-button" type="button" onClick={resetInventory}>Очистить список</button></div>
+        <div className="progress-card"><div><strong>{enteredCount} <span>из</span> {selectedProducts.length}</strong><span>позиций посчитано</span></div><div className="progress-track"><i style={{ width: `${selectedProducts.length ? `${Math.round((enteredCount / selectedProducts.length) * 100)}%` : '0%'}` }} /></div><b>{selectedProducts.length ? Math.round((enteredCount / selectedProducts.length) * 100) : 0}%</b></div>
+        {!selectedProducts.length ? <div className="empty-list"><span>＋</span><strong>Добавьте товары справа</strong><small>После этого здесь появятся поля для фактических остатков</small></div> : <div className="count-table"><div className="table-head"><span>Товар</span><span>Факт</span><span></span></div>{selectedProducts.map((product, index) => <div className="count-row" key={product.id}><div className="product-cell"><b>{String(index + 1).padStart(2, '0')}</b><div><strong>{product.name}</strong><small>{product.code || product.article || 'Без кода'}{product.unit ? ` · ${product.unit}` : ''}</small></div></div><input className="quantity-input" inputMode="decimal" placeholder="0" value={formatNumber(state.quantities[product.id])} onChange={(event) => updateQuantity(product.id, event.target.value)} aria-label={`Количество: ${product.name}`} /><button className="remove-button" type="button" onClick={() => removeProduct(product.id)} aria-label={`Убрать ${product.name}`}>×</button>{state.notes[product.id] !== undefined ? <input className="note-input" placeholder="Комментарий" value={state.notes[product.id]} onChange={(event) => updateNote(product.id, event.target.value)} /> : <button className="note-link" type="button" onClick={() => updateNote(product.id, '')}>+ комментарий</button>}</div>)}</div>}
+      </section>
+      <aside className="catalog-panel"><div className="catalog-heading"><div><h2>Ассортимент</h2><span>{state.catalog.length} товаров</span></div><span className="selected-count">Выбрано {selectedProducts.length}</span></div><label className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти товар или код" /></label><div className="filters"><button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>Все</button><button className={filter === 'selected' ? 'active' : ''} onClick={() => setFilter('selected')}>Выбранные</button><button className={filter === 'remaining' ? 'active' : ''} onClick={() => setFilter('remaining')}>Осталось</button></div><div className="catalog-list">{filteredCatalog.slice(0, 120).map((product) => <button className={`catalog-item ${selected.has(product.id) ? 'selected' : ''}`} key={product.id} type="button" onClick={() => toggleProduct(product.id)}><span className="check">{selected.has(product.id) ? '✓' : '+'}</span><span><strong>{product.name}</strong><small>{product.code || product.article || 'Без кода'}{product.unit ? ` · ${product.unit}` : ''}</small></span></button>)}</div>{filteredCatalog.length > 120 && <div className="list-foot">Показаны первые 120. Уточните поиск.</div>}</aside>
+    </main>}
+    <footer className="privacy-note">Локальная работа · ассортимент и инвентаризация остаются в браузере</footer>
+  </div>;
+}
+
+createRoot(document.getElementById('root')).render(<App />);
