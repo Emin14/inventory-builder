@@ -126,7 +126,7 @@ function App() {
       const matchesQuery = !needle || [product.name, product.code, product.article].join(' ').toLocaleLowerCase('ru').includes(needle);
       if (!matchesQuery) return false;
       if (filter === 'selected') return selected.has(product.id);
-      if (filter === 'remaining') return selected.has(product.id) && selectedProducts.filter((entry) => entry.id === product.id).some((entry) => !hasMeasurement(entry.lineId));
+      if (filter === 'remaining') return !selected.has(product.id);
       return true;
     });
   }, [filter, query, selected, selectedProducts, state.catalog, state.measurements]);
