@@ -82,3 +82,7 @@
 .note-link{height:30px;min-height:30px;line-height:28px}
 
 .measure-cell{position:relative;min-width:0}.measure-cell .measure-input{padding-right:28px}.measure-cell>span{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:#98a2b3;font-size:10px;font-weight:600;pointer-events:none}
+
+@media(min-width:981px){.table-head,.count-row{grid-template-columns:minmax(220px,1fr) 68px 74px 84px 105px 90px}}
+@media(max-width:980px) and (min-width:761px){.table-head,.count-row{grid-template-columns:minmax(180px,1fr) 60px 66px 76px 92px 90px}}
+.measure-cell .measure-input{padding-left:4px;padding-right:25px}
