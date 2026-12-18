@@ -4,6 +4,7 @@ import * as XLSX from 'xlsx';
 import './styles.css';
 
 const STORAGE_KEY = 'inventory-builder-state-v1';
+const TODAY_LABEL = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()).replace(/^./u, (letter) => letter.toLocaleUpperCase('ru'));
 
 function emptyState() {
   return { catalog: [], selectedIds: [], inventoryLines: [], measurements: {}, notes: {}, inventoryName: 'Новая инвентаризация' };
@@ -184,7 +185,7 @@ function App() {
 
   return <div className="app-shell">
     <header className="topbar">
-      <div className="brand"><div className="brand-mark">✓</div><div><p className="eyebrow">WAREHOUSE TOOL</p><h1>Инвентаризация</h1></div></div>
+      <div className="brand"><div className="brand-mark">✓</div><div><p className="eyebrow">WAREHOUSE TOOL</p><h1>Инвентаризация</h1><span className="today-label">{TODAY_LABEL}</span></div></div>
       <div className="top-actions"><button className="button ghost" type="button" onClick={() => fileInput.current?.click()}>{busy ? 'Заменяем…' : 'Заменить ассортимент'}</button><input ref={fileInput} hidden type="file" multiple accept=".json,application/json" onChange={onFiles} /><button className="button primary" type="button" onClick={exportXlsx}>Скачать XLSX</button></div>
     </header>
     {error && <div className="banner error">{error}<button onClick={() => setError('')} aria-label="Закрыть">×</button></div>}
