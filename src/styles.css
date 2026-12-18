@@ -43,3 +43,7 @@
 .pin-button:hover,.comment-box.is-pinned .pin-button{background:#fff0c2;color:#b54708}
 .clear-note-button:hover{background:#fee4e2;color:#d92d20}
 @media(max-width:760px){.comment-box{grid-column:1 / 4;margin-left:38px}}
+
+.comment-box{border-color:#e6ebf2;background:#fff;box-shadow:0 1px 2px #172b4d08}
+.comment-box .note-input:focus{outline:0;box-shadow:none;background:transparent}
+.comment-box .note-input::placeholder{color:#a0aaba}
