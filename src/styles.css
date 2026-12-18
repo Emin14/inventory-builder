@@ -47,3 +47,6 @@
 .comment-box{border-color:#e6ebf2;background:#fff;box-shadow:0 1px 2px #172b4d08}
 .comment-box .note-input:focus{outline:0;box-shadow:none;background:transparent}
 .comment-box .note-input::placeholder{color:#a0aaba}
+
+.note-link{background:#fff!important;border-color:#dbe3ee;color:#8a96a5}
+.comment-box,.comment-box .note-input{background:#fff!important;color-scheme:light}
