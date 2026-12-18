@@ -60,3 +60,5 @@
 .pin-icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .pin-button{display:grid;place-items:center}
 .note-link{height:34px;min-height:34px;margin-top:5px;border:0;border-bottom:1px solid #cfd8e4;border-radius:0;background:transparent!important;color:#98a2b3;line-height:32px}
+
+.pin-icon{transform:translateY(1px)}
