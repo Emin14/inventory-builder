@@ -6,13 +6,17 @@ import './styles.css';
 const STORAGE_KEY = 'inventory-builder-state-v1';
 
 function emptyState() {
-  return { catalog: [], selectedIds: [], measurements: {}, notes: {}, inventoryName: 'Новая инвентаризация' };
+  return { catalog: [], selectedIds: [], inventoryLines: [], measurements: {}, notes: {}, inventoryName: 'Новая инвентаризация' };
 }
 
 function readState() {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-    if (value && Array.isArray(value.catalog)) return { ...emptyState(), ...value };
+    if (value && Array.isArray(value.catalog)) {
+      const restored = { ...emptyState(), ...value };
+      restored.inventoryLines = Array.isArray(value.inventoryLines) ? value.inventoryLines : (value.selectedIds || []).map((productId) => ({ lineId: `line-${productId}`, productId, variant: '' }));
+      return restored;
+    }
   } catch { /* use empty state */ }
   return emptyState();
 }
@@ -84,8 +88,8 @@ function App() {
   }, [state]);
 
   const selected = useMemo(() => new Set(state.selectedIds), [state.selectedIds]);
-  const selectedProducts = useMemo(() => state.catalog.filter((product) => selected.has(product.id)), [state.catalog, selected]);
-  const getMeasurement = (id) => state.measurements?.[id] || {};
+  const selectedProducts = useMemo(() => state.inventoryLines.map((line) => { const product = state.catalog.find((entry) => entry.id === line.productId); return product ? { ...product, lineId: line.lineId, variant: line.variant || '' } : null; }).filter(Boolean), [state.catalog, state.inventoryLines]);
+  const getMeasurement = (lineId) => state.measurements?.[lineId] || {};
   const getTotal = (id) => {
     const value = getMeasurement(id);
     const packages = Number(value.packages);
@@ -97,19 +101,19 @@ function App() {
     if (hasPackages && value.perPackage !== undefined && value.perPackage !== '') return packages * perPackage + (Number.isFinite(loose) ? loose : 0);
     return hasLoose ? loose : '';
   };
-  const enteredCount = selectedProducts.filter((product) => getTotal(product.id) !== '').length;
+  const enteredCount = selectedProducts.filter((product) => getTotal(product.lineId) !== '').length;
   const filteredCatalog = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase('ru');
     return state.catalog.filter((product) => {
       const matchesQuery = !needle || [product.name, product.code, product.article].join(' ').toLocaleLowerCase('ru').includes(needle);
       if (!matchesQuery) return false;
       if (filter === 'selected') return selected.has(product.id);
-      if (filter === 'remaining') return selected.has(product.id) && getTotal(product.id) === '';
+      if (filter === 'remaining') return selected.has(product.id) && selectedProducts.filter((entry) => entry.id === product.id).some((entry) => getTotal(entry.lineId) === '');
       return true;
     });
-  }, [filter, query, selected, state.catalog, state.measurements]);
+  }, [filter, query, selected, selectedProducts, state.catalog, state.measurements]);
 
-  const persistCatalog = (catalog) => setState((current) => ({ ...current, catalog, selectedIds: [], measurements: {}, notes: {} }));
+  const persistCatalog = (catalog) => setState((current) => ({ ...current, catalog, selectedIds: [], inventoryLines: [], measurements: {}, notes: {} }));
 
   const onFiles = async (event) => {
     const files = [...(event.target.files || [])];
@@ -128,22 +132,44 @@ function App() {
     } finally { setBusy(false); }
   };
 
-  const toggleProduct = (id) => setState((current) => ({ ...current, selectedIds: current.selectedIds.includes(id) ? current.selectedIds.filter((value) => value !== id) : [...current.selectedIds, id] }));
+  const toggleProduct = (id) => setState((current) => {
+    const isSelected = current.selectedIds.includes(id);
+    if (isSelected) {
+      const lineIds = current.inventoryLines.filter((line) => line.productId === id).map((line) => line.lineId);
+      return { ...current, selectedIds: current.selectedIds.filter((value) => value !== id), inventoryLines: current.inventoryLines.filter((line) => line.productId !== id), measurements: Object.fromEntries(Object.entries(current.measurements || {}).filter(([key]) => !lineIds.includes(key))), notes: Object.fromEntries(Object.entries(current.notes).filter(([key]) => !lineIds.includes(key))) };
+    }
+    return { ...current, selectedIds: [...current.selectedIds, id], inventoryLines: [...current.inventoryLines, { lineId: `${id}-${Date.now()}`, productId: id, variant: '' }] };
+  });
+  const duplicateLine = (lineId) => setState((current) => {
+    const source = current.inventoryLines.find((line) => line.lineId === lineId);
+    if (!source) return current;
+    const copy = { ...source, lineId: `${source.productId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, variant: source.variant ? `${source.variant} · копия` : 'Вариант 2' };
+    const index = current.inventoryLines.findIndex((line) => line.lineId === lineId);
+    const inventoryLines = [...current.inventoryLines];
+    inventoryLines.splice(index + 1, 0, copy);
+    return { ...current, inventoryLines };
+  });
+  const updateLineVariant = (lineId, variant) => setState((current) => ({ ...current, inventoryLines: current.inventoryLines.map((line) => line.lineId === lineId ? { ...line, variant } : line) }));
   const updateMeasurement = (id, field, value) => setState((current) => ({ ...current, measurements: { ...current.measurements, [id]: { ...current.measurements?.[id], [field]: value.replace(',', '.').replace(/[^\d.]/g, '') } } }));
   const updateNote = (id, value) => setState((current) => ({ ...current, notes: { ...current.notes, [id]: value } }));
-  const removeProduct = (id) => setState((current) => ({ ...current, selectedIds: current.selectedIds.filter((value) => value !== id), measurements: Object.fromEntries(Object.entries(current.measurements || {}).filter(([key]) => key !== id)), notes: Object.fromEntries(Object.entries(current.notes).filter(([key]) => key !== id)) }));
+  const removeProduct = (lineId) => setState((current) => {
+    const line = current.inventoryLines.find((entry) => entry.lineId === lineId);
+    const inventoryLines = current.inventoryLines.filter((entry) => entry.lineId !== lineId);
+    const stillSelected = line && inventoryLines.some((entry) => entry.productId === line.productId);
+    return { ...current, selectedIds: stillSelected ? current.selectedIds : current.selectedIds.filter((value) => value !== line?.productId), inventoryLines, measurements: Object.fromEntries(Object.entries(current.measurements || {}).filter(([key]) => key !== lineId)), notes: Object.fromEntries(Object.entries(current.notes).filter(([key]) => key !== lineId)) };
+  });
 
   const exportXlsx = () => {
     const rows = selectedProducts.map((product, index) => ({
       '№': index + 1,
-      'Товар': product.name,
+      'Товар': product.variant ? `${product.name} — ${product.variant}` : product.name,
       'Код': product.code || product.article,
       'Единица': product.unit,
-      'Коробки': getMeasurement(product.id).packages === undefined ? '' : Number(getMeasurement(product.id).packages),
-      'В коробке': getMeasurement(product.id).perPackage === undefined ? '' : Number(getMeasurement(product.id).perPackage),
-      'Дополнительно': getMeasurement(product.id).loose === undefined ? '' : Number(getMeasurement(product.id).loose),
-      'Итого': getTotal(product.id) === '' ? '' : Number(getTotal(product.id)),
-      'Комментарий': state.notes[product.id] || '',
+      'Коробки': getMeasurement(product.lineId).packages === undefined ? '' : Number(getMeasurement(product.lineId).packages),
+      'В коробке': getMeasurement(product.lineId).perPackage === undefined ? '' : Number(getMeasurement(product.lineId).perPackage),
+      'Дополнительно': getMeasurement(product.lineId).loose === undefined ? '' : Number(getMeasurement(product.lineId).loose),
+      'Итого': getTotal(product.lineId) === '' ? '' : Number(getTotal(product.lineId)),
+      'Комментарий': state.notes[product.lineId] || '',
     }));
     if (!rows.length) { setError('Сначала добавьте товары в инвентаризацию.'); return; }
     const sheet = XLSX.utils.json_to_sheet(rows);
@@ -155,7 +181,7 @@ function App() {
     window.setTimeout(() => setMessage(''), 2200);
   };
 
-  const resetInventory = () => setState((current) => ({ ...current, selectedIds: [], measurements: {}, notes: {}, inventoryName: 'Новая инвентаризация' }));
+  const resetInventory = () => setState((current) => ({ ...current, selectedIds: [], inventoryLines: [], measurements: {}, notes: {}, inventoryName: 'Новая инвентаризация' }));
 
   return <div className="app-shell">
     <header className="topbar">
@@ -168,7 +194,7 @@ function App() {
       <section className="inventory-panel">
         <div className="panel-heading"><div><p className="eyebrow">ТЕКУЩАЯ СЕССИЯ</p><input className="inventory-title" value={state.inventoryName} onChange={(event) => setState((current) => ({ ...current, inventoryName: event.target.value }))} /></div><button className="button text-button" type="button" onClick={resetInventory}>Очистить список</button></div>
         <div className="progress-card"><div><strong>{enteredCount} <span>из</span> {selectedProducts.length}</strong><span>позиций посчитано</span></div><div className="progress-track"><i style={{ width: `${selectedProducts.length ? `${Math.round((enteredCount / selectedProducts.length) * 100)}%` : '0%'}` }} /></div><b>{selectedProducts.length ? Math.round((enteredCount / selectedProducts.length) * 100) : 0}%</b></div>
-        {!selectedProducts.length ? <div className="empty-list"><span>＋</span><strong>Добавьте товары справа</strong><small>После этого здесь появятся поля для фактических остатков</small></div> : <div className="count-table"><div className="table-head"><span>Товар</span><span>В коробке</span><span>Коробки</span><span>Дополнительно</span><span>Итого</span><span></span></div>{selectedProducts.map((product, index) => { const measurement = getMeasurement(product.id); const total = getTotal(product.id); return <div className="count-row" key={product.id}><div className="product-cell"><b>{String(index + 1).padStart(2, '0')}</b><div><strong>{product.name}</strong><small>{product.code || product.article || 'Без кода'}{product.unit ? ` · ${product.unit}` : ''}</small></div></div><input className="measure-input per-package" inputMode="decimal" placeholder="—" value={formatNumber(measurement.perPackage)} onChange={(event) => updateMeasurement(product.id, 'perPackage', event.target.value)} aria-label={`В одной коробке: ${product.name}`} /><input className="measure-input" inputMode="decimal" placeholder="0" value={formatNumber(measurement.packages)} onChange={(event) => updateMeasurement(product.id, 'packages', event.target.value)} aria-label={`Коробки: ${product.name}`} /><input className="measure-input" inputMode="decimal" placeholder="0" value={formatNumber(measurement.loose)} onChange={(event) => updateMeasurement(product.id, 'loose', event.target.value)} aria-label={`Дополнительно: ${product.name}`} /><output className={`total-output ${total === '' ? 'empty' : ''}`}>{total === '' ? '—' : `${formatNumber(total)}${product.unit ? ` ${product.unit}` : ''}`}</output><button className="remove-button" type="button" onClick={() => removeProduct(product.id)} aria-label={`Убрать ${product.name}`}>×</button>{state.notes[product.id] !== undefined ? <input className="note-input" placeholder="Комментарий" value={state.notes[product.id]} onChange={(event) => updateNote(product.id, event.target.value)} /> : <button className="note-link" type="button" onClick={() => updateNote(product.id, '')}>+ комментарий</button>}</div>; })}</div>}
+        {!selectedProducts.length ? <div className="empty-list"><span>＋</span><strong>Добавьте товары справа</strong><small>После этого здесь появятся поля для фактических остатков</small></div> : <div className="count-table"><div className="table-head"><span>Товар</span><span>В коробке</span><span>Коробки</span><span>Дополнительно</span><span>Итого</span><span></span></div>{selectedProducts.map((product, index) => { const measurement = getMeasurement(product.lineId); const total = getTotal(product.lineId); return <div className="count-row" key={product.lineId}><div className="product-cell"><b>{String(index + 1).padStart(2, '0')}</b><div><strong>{product.name}</strong>{product.variant && <input className="variant-input" placeholder="Производитель / вариант" value={product.variant} onChange={(event) => updateLineVariant(product.lineId, event.target.value)} />}<small>{product.code || product.article || 'Без кода'}{product.unit ? ` · ${product.unit}` : ''}</small></div></div><input className="measure-input per-package" inputMode="decimal" placeholder="—" value={formatNumber(measurement.perPackage)} onChange={(event) => updateMeasurement(product.lineId, 'perPackage', event.target.value)} aria-label={`В одной коробке: ${product.name}`} /><input className="measure-input" inputMode="decimal" placeholder="0" value={formatNumber(measurement.packages)} onChange={(event) => updateMeasurement(product.lineId, 'packages', event.target.value)} aria-label={`Коробки: ${product.name}`} /><input className="measure-input" inputMode="decimal" placeholder="0" value={formatNumber(measurement.loose)} onChange={(event) => updateMeasurement(product.lineId, 'loose', event.target.value)} aria-label={`Дополнительно: ${product.name}`} /><output className={`total-output ${total === '' ? 'empty' : ''}`}>{total === '' ? '—' : `${formatNumber(total)}${product.unit ? ` ${product.unit}` : ''}`}</output><div className="line-actions"><button className="duplicate-button" type="button" onClick={() => duplicateLine(product.lineId)} aria-label={`Дублировать ${product.name}`}>＋</button><button className="remove-button" type="button" onClick={() => removeProduct(product.lineId)} aria-label={`Убрать ${product.name}`}>×</button></div>{state.notes[product.lineId] !== undefined ? <input className="note-input" placeholder="Комментарий" value={state.notes[product.lineId]} onChange={(event) => updateNote(product.lineId, event.target.value)} /> : <button className="note-link" type="button" onClick={() => updateNote(product.lineId, '')}>+ комментарий</button>}</div>; })}</div>}
       </section>
       <aside className="catalog-panel"><div className="catalog-heading"><div><h2>Ассортимент</h2><span>{state.catalog.length} товаров</span></div><span className="selected-count">Выбрано {selectedProducts.length}</span></div><label className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти товар или код" /></label><div className="filters"><button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>Все</button><button className={filter === 'selected' ? 'active' : ''} onClick={() => setFilter('selected')}>Выбранные</button><button className={filter === 'remaining' ? 'active' : ''} onClick={() => setFilter('remaining')}>Осталось</button></div><div className="catalog-list">{filteredCatalog.slice(0, 120).map((product) => <button className={`catalog-item ${selected.has(product.id) ? 'selected' : ''}`} key={product.id} type="button" onClick={() => toggleProduct(product.id)}><span className="check">{selected.has(product.id) ? '✓' : '+'}</span><span><strong>{product.name}</strong><small>{product.code || product.article || 'Без кода'}{product.unit ? ` · ${product.unit}` : ''}</small></span></button>)}</div>{filteredCatalog.length > 120 && <div className="list-foot">Показаны первые 120. Уточните поиск.</div>}</aside>
     </main>}
