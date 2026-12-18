@@ -57,9 +57,27 @@ function App() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [busy, setBusy] = useState(false);
+  const [catalogLoading, setCatalogLoading] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const fileInput = useRef(null);
+
+  useEffect(() => {
+    if (state.catalog.length) return undefined;
+    let active = true;
+    setCatalogLoading(true);
+    const base = import.meta.env.BASE_URL || '/';
+    Promise.all([
+      fetch(`${base}data/products.json`).then((response) => response.json()),
+      fetch(`${base}data/products_offset-1000.json`).then((response) => response.json()),
+    ]).then((payloads) => {
+      if (!active) return;
+      const catalog = mergeCatalog(payloads);
+      if (!catalog.length) throw new Error('Встроенный ассортимент пуст.');
+      setState((current) => ({ ...current, catalog }));
+    }).catch((caught) => { if (active) setError(`Не удалось загрузить встроенный ассортимент: ${caught.message}`); }).finally(() => { if (active) setCatalogLoading(false); });
+    return () => { active = false; };
+  }, [state.catalog.length]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -91,7 +109,7 @@ function App() {
       const catalog = mergeCatalog(payloads);
       if (!catalog.length) throw new Error('В выбранном JSON не найден массив товаров rows.');
       persistCatalog(catalog);
-      setMessage(`Загружено товаров: ${catalog.length}`);
+      setMessage(`Ассортимент заменён: ${catalog.length} товаров`);
       window.setTimeout(() => setMessage(''), 2200);
     } catch (caught) {
       setError(caught.message || 'Не удалось прочитать JSON-файл.');
@@ -127,11 +145,11 @@ function App() {
   return <div className="app-shell">
     <header className="topbar">
       <div className="brand"><div className="brand-mark">✓</div><div><p className="eyebrow">WAREHOUSE TOOL</p><h1>Инвентаризация</h1></div></div>
-      <div className="top-actions"><button className="button ghost" type="button" onClick={() => fileInput.current?.click()}>{busy ? 'Читаем…' : 'Загрузить ассортимент'}</button><input ref={fileInput} hidden type="file" multiple accept=".json,application/json" onChange={onFiles} /><button className="button primary" type="button" onClick={exportXlsx}>Скачать XLSX</button></div>
+      <div className="top-actions"><button className="button ghost" type="button" onClick={() => fileInput.current?.click()}>{busy ? 'Заменяем…' : 'Заменить ассортимент'}</button><input ref={fileInput} hidden type="file" multiple accept=".json,application/json" onChange={onFiles} /><button className="button primary" type="button" onClick={exportXlsx}>Скачать XLSX</button></div>
     </header>
     {error && <div className="banner error">{error}<button onClick={() => setError('')} aria-label="Закрыть">×</button></div>}
     {message && <div className="banner success">{message}</div>}
-    {!state.catalog.length ? <main className="empty-state"><div className="empty-icon">↥</div><h2>Загрузите ассортимент</h2><p>Выберите один или несколько JSON-файлов из <code>server/data</code>. Файлы читаются только в этом браузере и никуда не отправляются.</p><button className="button primary large" type="button" onClick={() => fileInput.current?.click()}>Выбрать JSON-файлы</button><div className="file-tip">Можно выбрать одновременно <strong>products.json</strong> и <strong>products_offset=1000.json</strong></div></main> : <main className="workspace">
+    {catalogLoading ? <main className="empty-state"><div className="empty-icon loading-mark">…</div><h2>Загружаем ассортимент</h2><p>Подготавливаем встроенный список товаров.</p></main> : !state.catalog.length ? <main className="empty-state"><div className="empty-icon">↥</div><h2>Встроенный ассортимент не найден</h2><p>Можно вручную заменить его одним или несколькими JSON-файлами.</p><button className="button primary large" type="button" onClick={() => fileInput.current?.click()}>Выбрать JSON-файлы</button></main> : <main className="workspace">
       <section className="inventory-panel">
         <div className="panel-heading"><div><p className="eyebrow">ТЕКУЩАЯ СЕССИЯ</p><input className="inventory-title" value={state.inventoryName} onChange={(event) => setState((current) => ({ ...current, inventoryName: event.target.value }))} /></div><button className="button text-button" type="button" onClick={resetInventory}>Очистить список</button></div>
         <div className="progress-card"><div><strong>{enteredCount} <span>из</span> {selectedProducts.length}</strong><span>позиций посчитано</span></div><div className="progress-track"><i style={{ width: `${selectedProducts.length ? `${Math.round((enteredCount / selectedProducts.length) * 100)}%` : '0%'}` }} /></div><b>{selectedProducts.length ? Math.round((enteredCount / selectedProducts.length) * 100) : 0}%</b></div>
