@@ -76,3 +76,7 @@
 
 .measure-input.per-package{border-color:#cbd7e5;background:#fff;color:#17212f;font-size:14px;font-weight:650}
 .measure-input.per-package:focus{border-color:#1f6feb;background:#fff}
+
+.comment-box{height:30px;min-height:30px}
+.comment-box .note-input{height:27px;min-height:27px;max-height:27px}
+.note-link{height:30px;min-height:30px;line-height:28px}
