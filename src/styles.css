@@ -50,3 +50,9 @@
 
 .note-link{background:#fff!important;border-color:#dbe3ee;color:#8a96a5}
 .comment-box,.comment-box .note-input{background:#fff!important;color-scheme:light}
+
+.comment-box{height:34px;min-height:34px;padding:0;border:0;border-bottom:1px solid #cfd8e4;border-radius:0;background:transparent;box-shadow:none}
+.comment-box.is-pinned{border-color:#d6a53a;background:transparent}
+.comment-box .note-input{height:30px;min-height:30px;max-height:30px;overflow:hidden;background:transparent!important;white-space:nowrap}
+.pin-button{font-size:20px;color:#98a2b3}
+.comment-box.is-pinned .pin-button{background:transparent;color:#c58a16}
