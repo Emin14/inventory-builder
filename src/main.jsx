@@ -3,7 +3,14 @@ import { createRoot } from 'react-dom/client';
 import * as XLSX from 'xlsx';
 import './styles.css';
 
-const STORAGE_KEY = 'inventory-builder-state-v1';
+const STORAGE_KEY = 'inventory-builder-state-v2';
+const UOM_LABELS = {
+  '2ec1170c-3f69-4409-87bb-c68e0011b275': 'кг',
+  '19f1edc0-fc42-4001-94cb-c9ec9c62ec10': 'шт',
+  'c11bc414-13b5-11f0-0a80-139f00124f93': 'упак',
+  'deaa90f3-13b6-11f0-0a80-165b0097f33c': 'кор',
+  'd7ab7c47-63d3-45fb-af85-ee8e209d5813': 'блок',
+};
 const TODAY_LABEL = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()).replace(/^./u, (letter) => letter.toLocaleUpperCase('ru'));
 
 function emptyState() {
@@ -31,7 +38,7 @@ function normalizeProduct(row, index) {
     name,
     code: String(row.code ?? row.Артикул ?? row.article ?? '').trim(),
     article: String(row.article ?? row.Артикул ?? '').trim(),
-    unit: String(row.unit ?? row.uom?.name ?? row.Единица ?? row['Единица измерения'] ?? '').trim(),
+    unit: String(row.unit ?? row.uom?.name ?? UOM_LABELS[row.uom?.meta?.href?.split('/').pop()] ?? row.Единица ?? row['Единица измерения'] ?? '').trim(),
     archived: Boolean(row.archived),
   };
 }
