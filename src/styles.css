@@ -70,3 +70,6 @@
 .comment-box .pin-button,.comment-box .clear-note-button{flex-basis:22px;width:22px;height:22px;min-height:22px;font-size:13px}
 .comment-box .pin-icon,.comment-box .clear-note-icon{width:15px;height:15px}
 .line-actions .duplicate-button,.line-actions .remove-button{height:32px;min-height:32px}
+
+.comment-box.is-pinned{border-color:#cfd8e4;background:transparent}
+.comment-box.is-pinned .pin-button{border:1px solid #e8b44a;border-radius:7px;background:#fff0c2;color:#a15c00}
