@@ -73,3 +73,6 @@
 
 .comment-box.is-pinned{border-color:#cfd8e4;background:transparent}
 .comment-box.is-pinned .pin-button{border:1px solid #e8b44a;border-radius:7px;background:#fff0c2;color:#a15c00}
+
+.measure-input.per-package{border-color:#cbd7e5;background:#fff;color:#17212f;font-size:14px;font-weight:650}
+.measure-input.per-package:focus{border-color:#1f6feb;background:#fff}
