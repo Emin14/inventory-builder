@@ -197,15 +197,17 @@ function App() {
       'Товар': product.name,
       'Код': product.code || product.article,
       'Единица': product.unit,
+      'Ед. в коробке': getUnit(product.lineId, 'perPackageUnit', product.unit || 'шт'),
       'Коробки': getMeasurement(product.lineId).packages === undefined ? '' : Number(getMeasurement(product.lineId).packages),
       'В коробке': getMeasurement(product.lineId).perPackage === undefined ? '' : Number(getMeasurement(product.lineId).perPackage),
+      'Ед. доп.': getUnit(product.lineId, 'looseUnit', product.unit || 'шт'),
       'Дополнительно': getMeasurement(product.lineId).loose === undefined ? '' : Number(getMeasurement(product.lineId).loose),
       'Итого': getTotal(product.lineId) === '' ? '' : Number(getTotal(product.lineId)),
       'Комментарий': state.notes[product.lineId]?.text || '',
     }));
     if (!rows.length) { setError('Сначала добавьте товары в инвентаризацию.'); return; }
     const sheet = XLSX.utils.json_to_sheet(rows);
-    sheet['!cols'] = [{ wch: 6 }, { wch: 42 }, { wch: 18 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 38 }];
+    sheet['!cols'] = [{ wch: 6 }, { wch: 42 }, { wch: 18 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 38 }];
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, sheet, 'Инвентаризация');
     XLSX.writeFile(workbook, `${state.inventoryName || 'инвентаризация'}.xlsx`);
