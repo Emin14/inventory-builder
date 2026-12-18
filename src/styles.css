@@ -104,3 +104,5 @@
 
 .measure-cell .unit-select{position:absolute;right:4px;top:50%;width:25px;height:20px;transform:translateY(-50%);padding:0;border:0;background:transparent;color:#98a2b3;font-size:10px;font-weight:600;outline:0;appearance:none;cursor:pointer}
 .measure-cell .unit-select:focus{color:#1f6feb}
+
+.catalog-heading{flex-wrap:wrap}.custom-product-button{min-height:30px;padding:0 9px;border:1px solid #dbe3ee;border-radius:8px;background:#fff;color:#1f6feb;font-size:11px;font-weight:700}.custom-product-button:hover{border-color:#9bb9df;background:#edf4ff}.custom-product-form{display:grid;grid-template-columns:minmax(0,1fr) 70px auto;gap:6px;margin:0 20px 12px;padding:10px;border:1px solid #dbe3ee;border-radius:10px;background:#f8fafc}.custom-product-form input,.custom-product-form select{min-width:0;height:34px;padding:0 8px;border:1px solid #cbd7e5;border-radius:7px;background:#fff;color:#344054;font-size:12px;outline:0}.custom-product-form button{height:34px;padding:0 10px;border:0;border-radius:7px;background:#1f6feb;color:#fff;font-size:12px;font-weight:700}
