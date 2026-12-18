@@ -107,6 +107,7 @@ function App() {
   const selected = useMemo(() => new Set(state.selectedIds), [state.selectedIds]);
   const selectedProducts = useMemo(() => state.inventoryLines.map((line) => { const product = state.catalog.find((entry) => entry.id === line.productId); return product ? { ...product, lineId: line.lineId, variant: line.variant || '' } : null; }).filter(Boolean), [state.catalog, state.inventoryLines]);
   const getMeasurement = (lineId) => state.measurements?.[lineId] || {};
+  const hasMeasurement = (lineId) => Object.values(getMeasurement(lineId)).some((value) => value !== undefined && value !== '');
   const getTotal = (id) => {
     const value = getMeasurement(id);
     const packages = Number(value.packages);
@@ -118,14 +119,14 @@ function App() {
     if (hasPackages && value.perPackage !== undefined && value.perPackage !== '') return packages * perPackage + (Number.isFinite(loose) ? loose : 0);
     return hasLoose ? loose : '';
   };
-  const enteredCount = selectedProducts.filter((product) => getTotal(product.lineId) !== '').length;
+  const enteredCount = selectedProducts.filter((product) => hasMeasurement(product.lineId)).length;
   const filteredCatalog = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase('ru');
     return state.catalog.filter((product) => {
       const matchesQuery = !needle || [product.name, product.code, product.article].join(' ').toLocaleLowerCase('ru').includes(needle);
       if (!matchesQuery) return false;
       if (filter === 'selected') return selected.has(product.id);
-      if (filter === 'remaining') return selected.has(product.id) && selectedProducts.filter((entry) => entry.id === product.id).some((entry) => getTotal(entry.lineId) === '');
+      if (filter === 'remaining') return selected.has(product.id) && selectedProducts.filter((entry) => entry.id === product.id).some((entry) => !hasMeasurement(entry.lineId));
       return true;
     });
   }, [filter, query, selected, selectedProducts, state.catalog, state.measurements]);
