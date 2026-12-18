@@ -80,3 +80,5 @@
 .comment-box{height:30px;min-height:30px}
 .comment-box .note-input{height:27px;min-height:27px;max-height:27px}
 .note-link{height:30px;min-height:30px;line-height:28px}
+
+.measure-cell{position:relative;min-width:0}.measure-cell .measure-input{padding-right:28px}.measure-cell>span{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:#98a2b3;font-size:10px;font-weight:600;pointer-events:none}
