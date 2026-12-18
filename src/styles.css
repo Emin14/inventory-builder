@@ -33,3 +33,5 @@
 @media(max-width:980px) and (min-width:761px){.workspace{grid-template-columns:minmax(0,1fr) 330px}}
 
 .catalog-heading{align-items:center}.catalog-toggle,.catalog-reopen{border:1px solid #dbe3ee;border-radius:8px;background:#fff;color:#667085;font-size:11px;font-weight:700}.catalog-toggle{min-height:30px;padding:0 9px}.catalog-toggle:hover,.catalog-reopen:hover{border-color:#9bb9df;background:#edf4ff;color:#1f6feb}.catalog-reopen{display:block;margin:12px 20px 20px;width:calc(100% - 40px);min-height:42px}
+
+@media(min-width:761px){.workspace.catalog-collapsed{grid-template-columns:minmax(0,1fr) 68px}.catalog-panel.is-collapsed{min-width:68px}.catalog-panel.is-collapsed .catalog-heading{display:flex;justify-content:center;padding:14px 8px}.catalog-panel.is-collapsed .catalog-heading>div,.catalog-panel.is-collapsed .selected-count{display:none}.catalog-panel.is-collapsed .catalog-toggle{width:44px;height:42px;padding:0;font-size:0}.catalog-panel.is-collapsed .catalog-toggle::after{content:'←';font-size:20px}.catalog-panel.is-collapsed .catalog-reopen{display:none}}
