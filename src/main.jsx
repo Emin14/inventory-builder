@@ -352,7 +352,7 @@ function App() {
   return <div className="app-shell">
     <header className="topbar">
       <div className="brand"><div className="brand-mark">✓</div><div><p className="eyebrow">WAREHOUSE TOOL</p><h1>Инвентаризация</h1><span className="today-label">{TODAY_LABEL}</span></div></div>
-      <div className="top-actions"><button className="button ghost" type="button" onClick={exportHtml}>Скачать HTML</button><button className="button primary" type="button" onClick={exportXlsx}>Скачать XLSX</button></div>
+      <div className="top-actions"><button className="button primary" type="button" onClick={exportHtml}>Скачать инвентаризацию</button></div>
     </header>
     {error && <div className="banner error">{error}<button onClick={() => setError('')} aria-label="Закрыть">×</button></div>}
     {message && <div className="banner success">{message}</div>}
