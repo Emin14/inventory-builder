@@ -273,16 +273,7 @@ function App() {
 
   const resetInventory = () => setState((current) => ({ ...current, measurements: {}, notes: Object.fromEntries(Object.entries(current.notes || {}).filter(([, note]) => note && typeof note === 'object' && note.pinned)), inventoryName: 'Новая инвентаризация' }));
   const renderCatalogItem = (product) => <button className={`catalog-item ${selected.has(product.id) ? 'selected' : ''}`} key={product.id} type="button" onClick={() => toggleProduct(product.id)}><span className="check">{selected.has(product.id) ? '✓' : '+'}</span><span><strong>{product.name}</strong><small>{product.code || product.article || 'Без кода'}{product.unit ? ` · ${product.unit}` : ''}</small></span></button>;
-  const renderCatalogSections = () => {
-    const products = filteredCatalog.slice(0, 120);
-    const sections = (state.groups || []).map((group) => {
-      const groupProducts = products.filter((product) => product.groupId === group.id);
-      if (!groupProducts.length) return null;
-      return <section className="catalog-group" key={group.id}><button className="catalog-group-heading" type="button" onClick={() => toggleGroup(group.id)}><span>{group.collapsed ? '▸' : '▾'} {group.name}</span><small>{groupProducts.length}</small></button>{!group.collapsed && <div className="catalog-group-items">{groupProducts.map(renderCatalogItem)}</div>}</section>;
-    });
-    const ungrouped = products.filter((product) => !product.groupId || !(state.groups || []).some((group) => group.id === product.groupId));
-    return <>{sections}{ungrouped.length > 0 && <section className="catalog-group ungrouped"><button className="catalog-group-heading" type="button"><span>Без группы</span><small>{ungrouped.length}</small></button><div className="catalog-group-items">{ungrouped.map(renderCatalogItem)}</div></section>}</>;
-  };
+  const renderCatalogSections = () => filteredCatalog.slice(0, 120).map(renderCatalogItem);
 
   return <div className="app-shell">
     <header className="topbar">
