@@ -130,7 +130,8 @@
   .topbar{align-items:flex-start;flex-direction:column;gap:14px;margin-bottom:16px}
   .brand h1{font-size:22px}
   .brand .eyebrow{display:none}
-  .today-label{font-size:11px}
+  .today-label{font-size:12px;line-height:1.4}
+  .top-actions .button{font-size:14px;font-weight:650}
   .brand-mark{width:34px;height:34px;border-radius:10px}
   .top-actions,.top-actions .button{width:100%}
   .workspace,.workspace.catalog-collapsed{display:block}
@@ -138,7 +139,7 @@
   .count-table{border:0;border-radius:0;background:transparent;box-shadow:none}
   .inventory-group-toolbar{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px}
   .phone-catalog-button{display:block;min-height:44px;padding:0 10px;border:1px solid #b4cef1;border-radius:8px;background:#edf4ff;color:#1f6feb;font-size:12px;font-weight:700}
-  .add-inventory-group-button{height:44px}
+  .add-inventory-group-button{height:44px;font-size:12px;font-weight:600}
   .inventory-group-form{flex:1 0 100%;width:100%}
   .inventory-group-form input,.inventory-group-form button{height:44px}
   .inventory-group-form input{font-size:16px}
@@ -151,7 +152,15 @@
   .catalog-item-main strong{white-space:normal}
   .search-box input,.custom-product-form input,.custom-product-form select{font-size:16px}
   .filters{display:flex;flex-wrap:wrap}
-  .filters button{min-height:44px;flex:1;font-size:11px}
+  .filters button{min-height:44px;flex:1;font-size:12px;font-weight:600}
+  .catalog-item-main strong{font-size:14px;line-height:1.4;font-weight:600}
+  .catalog-item-main small{font-size:11px;line-height:1.4}
+  .catalog-total,.selected-count{font-size:12px}
+  .custom-product-button{font-size:12px}
+  .privacy-note{font-size:11px;line-height:1.5}
+  .reset-modal h2{font-size:19px}
+  .reset-modal p{font-size:13px;line-height:1.5}
+  .reset-modal-actions .button{font-size:13px}
   .progress-card{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;padding:10px 12px 22px;margin-bottom:12px}
   .progress-card>div:first-child{display:flex;flex-direction:column;align-items:flex-start;gap:2px;white-space:normal;grid-column:1;grid-row:1}
   .progress-card>b{grid-column:2;grid-row:1}
@@ -160,34 +169,37 @@
   .progress-card strong{font-size:18px;white-space:nowrap}
   .progress-card>b{font-size:13px}
   .progress-card .progress-track{left:12px;right:12px;bottom:8px}
-  .reset-inline-button{min-height:44px}
+  .reset-inline-button{min-height:44px;font-size:12px;font-weight:600}
   .progress-card>div:first-child{min-width:0;flex:1}
   .count-table .table-head{display:none}
   .count-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;padding:12px;margin:0 0 10px;border:1px solid #dbe3ee;border-radius:10px;background:#fff}
   .count-row .product-cell{grid-column:1 / -1;grid-row:1;align-items:flex-start;gap:8px}
   .product-cell>b{width:22px;flex:0 0 22px;font-size:11px}
-  .product-cell small{font-size:10px}
-  .count-row .duplicate-button{min-width:56px;padding:0 4px;font-size:11px}
+  .product-cell small{font-size:11px;line-height:1.4;color:#8490a2}
+  .count-row .duplicate-button{min-width:56px;padding:0 4px;font-size:12px;font-weight:600}
   .count-row .remove-button{min-width:36px;width:36px}
-  .product-cell strong{white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+  .product-cell strong{white-space:normal;overflow-wrap:anywhere;font-size:18px;font-weight:650;line-height:1.3;letter-spacing:-.015em}
   .count-row .line-actions{grid-column:3;grid-row:3;justify-content:flex-end;gap:0}
   .line-actions .duplicate-button{height:44px;min-height:44px;min-width:52px;padding:0 3px}
   .line-actions .remove-button{height:44px;min-height:44px;min-width:32px;width:32px}
   .count-row .measure-cell{grid-row:2;padding-top:19px;min-width:0}
-  .count-row .measure-cell::before{content:attr(data-label);position:absolute;top:0;left:0;color:#667085;font-size:10px;line-height:16px;white-space:nowrap}
+  .count-row .measure-cell::before{content:attr(data-label);position:absolute;top:0;left:0;color:#667085;font-size:11px;line-height:16px;font-weight:500;white-space:nowrap}
   .count-row .measure-input{height:44px;font-size:16px;width:100%}
   .measure-cell>span,.measure-cell .unit-select{top:auto;bottom:0;height:44px;transform:none;display:grid;align-items:center;font-size:12px}
   .measure-cell .unit-select{width:28px}
-  .count-row .total-output{grid-column:1 / 3;grid-row:3;align-self:center;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:15px}
+  .count-row .total-output{grid-column:1 / 3;grid-row:3;align-self:center;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:17px;font-weight:650}
   .count-row .total-output::before{content:'Итого: ';color:#667085;font-size:12px;font-weight:500}
   .count-row .comment-box{grid-column:1 / -1;grid-row:4;margin:0;width:100%;min-width:0;height:44px}
-  .comment-box .note-input{min-width:0;width:0;height:40px;min-height:40px;max-height:40px;font-size:16px}
+  .comment-box .note-input{min-width:0;width:0;height:40px;min-height:40px;max-height:40px;font-size:14px;font-weight:400;color:#64748b;line-height:1.4}
+  .comment-box .note-input:focus{font-size:16px;color:#475467}
+  .comment-box .note-input::placeholder{font-size:14px;color:#94a3b8}
   .comment-box .pin-button,.comment-box .clear-note-button{width:36px;height:40px;flex-basis:36px}
   .phone-group-picker{display:flex;align-items:center;gap:10px;grid-column:1 / -1;grid-row:5;color:#667085;font-size:12px}
   .phone-group-picker select{min-width:0;flex:1;min-height:44px;padding:0 8px;border:1px solid #dbe3ee;border-radius:8px;background:#fff;color:#344054;font-size:16px}
   .inventory-group-header{align-items:stretch}
   .inventory-group-title-row{width:100%}
-  .inventory-group-toggle{min-height:44px}
+  .inventory-group-toggle{min-height:44px;font-size:15px;font-weight:650;line-height:1.35}
+  .inventory-group-toggle small{font-size:11px;font-weight:500}
   .inventory-group-actions button{width:40px;height:44px}
   .inventory-group-name-input{width:100%;font-size:16px}
   .group-drop-hint{display:none}
