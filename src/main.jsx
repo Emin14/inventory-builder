@@ -287,7 +287,7 @@ function App() {
     window.setTimeout(() => setMessage(''), 2200);
   };
 
-  const resetInventory = () => setState((current) => ({ ...current, measurements: {}, notes: Object.fromEntries(Object.entries(current.notes || {}).filter(([, note]) => note && typeof note === 'object' && note.pinned)), inventoryName: 'Новая инвентаризация' }));
+  const resetInventory = () => setState((current) => ({ ...current, measurements: Object.fromEntries(Object.entries(current.measurements || {}).map(([lineId, measurement]) => [lineId, { perPackage: measurement?.perPackage, perPackageUnit: measurement?.perPackageUnit, looseUnit: measurement?.looseUnit }])), notes: Object.fromEntries(Object.entries(current.notes || {}).filter(([, note]) => note && typeof note === 'object' && note.pinned)), inventoryName: 'Новая инвентаризация' }));
   const renderCatalogItem = (product) => <button className={`catalog-item ${selected.has(product.id) ? 'selected' : ''}`} key={product.id} type="button" onClick={() => toggleProduct(product.id)}><span className="check">{selected.has(product.id) ? '✓' : '+'}</span><span><strong>{product.name}</strong><small>{product.code || product.article || 'Без кода'}{product.unit ? ` · ${product.unit}` : ''}</small></span></button>;
   const renderCatalogSections = () => filteredCatalog.slice(0, 120).map(renderCatalogItem);
 
