@@ -165,6 +165,20 @@ function App() {
     return ordered;
   }, [selectedProducts, state.groups, state.inventoryLines]);
 
+  const exportInventoryItems = useMemo(() => {
+    const groups = state.groups || [];
+    const items = [];
+    const groupedLineIds = new Set();
+    groups.forEach((group) => {
+      const products = selectedProducts.filter((product) => state.inventoryLines.find((line) => line.lineId === product.lineId)?.groupId === group.id);
+      products.forEach((product) => groupedLineIds.add(product.lineId));
+      items.push({ __groupHeader: true, name: group.name, count: products.length });
+      items.push(...products);
+    });
+    items.push(...selectedProducts.filter((product) => !groupedLineIds.has(product.lineId)));
+    return items;
+  }, [selectedProducts, state.groups, state.inventoryLines]);
+
   const persistCatalog = (catalog) => setState((current) => ({ ...current, catalog, selectedIds: [], inventoryLines: [], measurements: {}, notes: {} }));
 
   const onFiles = async (event) => {
@@ -267,13 +281,16 @@ function App() {
   const exportHtml = () => {
     if (!selectedProducts.length) { setError('Сначала добавьте товары в инвентаризацию.'); return; }
     const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[character]));
-    const rows = selectedProducts.map((product, index) => {
+    let productIndex = 0;
+    const rows = exportInventoryItems.map((item) => {
+      if (item.__groupHeader) return `<tr class="group-row"><th colspan="9">${escapeHtml(item.name)} <span>(${item.count})</span></th></tr>`;
+      const product = item;
       const measurement = getMeasurement(product.lineId);
       const total = getTotal(product.lineId, product.unit || 'шт');
       const totalUnit = measurement.loose !== undefined && measurement.loose !== '' ? getUnit(product.lineId, 'looseUnit', product.unit || 'шт') : getUnit(product.lineId, 'perPackageUnit', product.unit || 'шт');
-      return `<tr><td>${index + 1}</td><td>${escapeHtml(product.name)}</td><td>${escapeHtml(product.code || product.article)}</td><td>${escapeHtml(product.unit)}</td><td>${escapeHtml(measurement.perPackage === undefined ? '' : formatNumber(measurement.perPackage))} ${escapeHtml(getUnit(product.lineId, 'perPackageUnit', product.unit || 'шт'))}</td><td>${escapeHtml(measurement.packages === undefined ? '' : formatNumber(measurement.packages))} шт</td><td>${escapeHtml(measurement.loose === undefined ? '' : formatNumber(measurement.loose))} ${escapeHtml(getUnit(product.lineId, 'looseUnit', product.unit || 'шт'))}</td><td>${escapeHtml(total === '' ? '' : typeof total === 'string' ? total : `${formatNumber(total)} ${totalUnit}`)}</td><td>${escapeHtml(state.notes[product.lineId]?.text || '')}</td></tr>`;
+      return `<tr><td>${++productIndex}</td><td>${escapeHtml(product.name)}</td><td>${escapeHtml(product.code || product.article)}</td><td>${escapeHtml(product.unit)}</td><td>${escapeHtml(measurement.perPackage === undefined ? '' : formatNumber(measurement.perPackage))} ${escapeHtml(getUnit(product.lineId, 'perPackageUnit', product.unit || 'шт'))}</td><td>${escapeHtml(measurement.packages === undefined ? '' : formatNumber(measurement.packages))} шт</td><td>${escapeHtml(measurement.loose === undefined ? '' : formatNumber(measurement.loose))} ${escapeHtml(getUnit(product.lineId, 'looseUnit', product.unit || 'шт'))}</td><td>${escapeHtml(total === '' ? '' : typeof total === 'string' ? total : `${formatNumber(total)} ${totalUnit}`)}</td><td>${escapeHtml(state.notes[product.lineId]?.text || '')}</td></tr>`;
     }).join('');
-    const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(state.inventoryName || 'Инвентаризация')}</title><style>body{font-family:Arial,sans-serif;color:#17212f;margin:32px}h1{font-size:24px;margin:0 0 6px}p{color:#667085;margin:0 0 20px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #dbe3ee;padding:8px;text-align:left;vertical-align:top}th{background:#f1f5f9;font-weight:700}tr:nth-child(even){background:#f8fafc}@media print{body{margin:12mm}table{font-size:10px}}</style></head><body><h1>${escapeHtml(state.inventoryName || 'Инвентаризация')}</h1><p>${escapeHtml(TODAY_LABEL)}</p><table><thead><tr><th>№</th><th>Товар</th><th>Код</th><th>Единица</th><th>В коробке</th><th>Коробки</th><th>Доп. количество</th><th>Итого</th><th>Комментарий</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+    const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(state.inventoryName || 'Инвентаризация')}</title><style>body{font-family:Arial,sans-serif;color:#17212f;margin:32px}h1{font-size:24px;margin:0 0 6px}p{color:#667085;margin:0 0 20px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #dbe3ee;padding:8px;text-align:left;vertical-align:top}th{background:#f1f5f9;font-weight:700}.group-row th{background:#e8eef6;color:#344054;font-size:14px;text-align:left}.group-row th span{color:#98a2b3;font-size:11px;font-weight:400}tr:nth-child(even){background:#f8fafc}@media print{body{margin:12mm}table{font-size:10px}}</style></head><body><h1>${escapeHtml(state.inventoryName || 'Инвентаризация')}</h1><p>${escapeHtml(TODAY_LABEL)}</p><table><thead><tr><th>№</th><th>Товар</th><th>Код</th><th>Единица</th><th>В коробке</th><th>Коробки</th><th>Доп. количество</th><th>Итого</th><th>Комментарий</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
     const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
@@ -285,19 +302,28 @@ function App() {
   };
 
   const exportXlsx = () => {
-    const rows = selectedProducts.map((product, index) => ({
-      '№': index + 1,
-      'Товар': product.name,
-      'Код': product.code || product.article,
-      'Единица': product.unit,
-      'Ед. в коробке': getUnit(product.lineId, 'perPackageUnit', product.unit || 'шт'),
-      'Коробки': getMeasurement(product.lineId).packages === undefined ? '' : Number(getMeasurement(product.lineId).packages),
-      'В коробке': getMeasurement(product.lineId).perPackage === undefined ? '' : Number(getMeasurement(product.lineId).perPackage),
-      'Ед. доп.': getUnit(product.lineId, 'looseUnit', product.unit || 'шт'),
-      'Дополнительно': getMeasurement(product.lineId).loose === undefined ? '' : Number(getMeasurement(product.lineId).loose),
-      'Итого': getTotal(product.lineId, product.unit || 'шт') === '' ? '' : getTotal(product.lineId, product.unit || 'шт'),
-      'Комментарий': state.notes[product.lineId]?.text || '',
-    }));
+    if (!selectedProducts.length) { setError('Сначала добавьте товары в инвентаризацию.'); return; }
+    const rows = exportInventoryItems.reduce((result, item, index) => {
+      if (item.__groupHeader) {
+        result.push({ '№': '', 'Товар': item.name, 'Код': '', 'Единица': '', 'Ед. в коробке': '', 'Коробки': '', 'В коробке': '', 'Ед. доп.': '', 'Дополнительно': '', 'Итого': '', 'Комментарий': '' });
+        return result;
+      }
+      const product = item;
+      result.push({
+        '№': result.filter((row) => row['№'] !== '').length + 1,
+        'Товар': product.name,
+        'Код': product.code || product.article,
+        'Единица': product.unit,
+        'Ед. в коробке': getUnit(product.lineId, 'perPackageUnit', product.unit || 'шт'),
+        'Коробки': getMeasurement(product.lineId).packages === undefined ? '' : Number(getMeasurement(product.lineId).packages),
+        'В коробке': getMeasurement(product.lineId).perPackage === undefined ? '' : Number(getMeasurement(product.lineId).perPackage),
+        'Ед. доп.': getUnit(product.lineId, 'looseUnit', product.unit || 'шт'),
+        'Дополнительно': getMeasurement(product.lineId).loose === undefined ? '' : Number(getMeasurement(product.lineId).loose),
+        'Итого': getTotal(product.lineId, product.unit || 'шт') === '' ? '' : getTotal(product.lineId, product.unit || 'шт'),
+        'Комментарий': state.notes[product.lineId]?.text || '',
+      });
+      return result;
+    }, []);
     if (!rows.length) { setError('Сначала добавьте товары в инвентаризацию.'); return; }
     const sheet = XLSX.utils.json_to_sheet(rows);
     sheet['!cols'] = [{ wch: 6 }, { wch: 42 }, { wch: 18 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 38 }];
