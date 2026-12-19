@@ -16,7 +16,7 @@ const unitOptionsFor = (productUnit) => [...new Set([productUnit, ...UNIT_OPTION
 const TODAY_LABEL = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()).replace(/^./u, (letter) => letter.toLocaleUpperCase('ru'));
 
 function emptyState() {
-  return { catalog: [], selectedIds: [], inventoryLines: [], measurements: {}, notes: {}, inventoryName: 'Новая инвентаризация' };
+  return { catalog: [], selectedIds: [], inventoryLines: [], measurements: {}, notes: {}, groups: [], inventoryName: 'Новая инвентаризация' };
 }
 
 function readState() {
@@ -41,6 +41,7 @@ function normalizeProduct(row, index) {
     code: String(row.code ?? row.Артикул ?? row.article ?? '').trim(),
     article: String(row.article ?? row.Артикул ?? '').trim(),
     unit: String(row.unit ?? row.uom?.name ?? UOM_LABELS[row.uom?.meta?.href?.split('/').pop()] ?? row.Единица ?? row['Единица измерения'] ?? '').trim(),
+    groupId: row.groupId || null,
     archived: Boolean(row.archived),
   };
 }
@@ -82,6 +83,9 @@ function App() {
   const [customProductOpen, setCustomProductOpen] = useState(false);
   const [customProductName, setCustomProductName] = useState('');
   const [customProductUnit, setCustomProductUnit] = useState('кг');
+  const [groupManagerOpen, setGroupManagerOpen] = useState(false);
+  const [groupName, setGroupName] = useState('');
+  const [groupManagerQuery, setGroupManagerQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [error, setError] = useState('');
@@ -142,6 +146,10 @@ function App() {
       return true;
     });
   }, [filter, query, selected, selectedProducts, state.catalog, state.measurements]);
+  const managerProducts = useMemo(() => {
+    const needle = groupManagerQuery.trim().toLocaleLowerCase('ru');
+    return state.catalog.filter((product) => !needle || [product.name, product.code, product.article].join(' ').toLocaleLowerCase('ru').includes(needle));
+  }, [groupManagerQuery, state.catalog]);
 
   const persistCatalog = (catalog) => setState((current) => ({ ...current, catalog, selectedIds: [], inventoryLines: [], measurements: {}, notes: {} }));
 
@@ -166,13 +174,23 @@ function App() {
     const name = customProductName.trim();
     if (!name) return;
     const id = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    const product = { id, name, code: '', article: '', unit: customProductUnit, archived: false };
+    const product = { id, name, code: '', article: '', unit: customProductUnit, groupId: null, archived: false };
     const lineId = `${id}-line`;
     setState((current) => ({ ...current, catalog: [product, ...current.catalog], selectedIds: [...current.selectedIds, id], inventoryLines: [...current.inventoryLines, { lineId, productId: id, variant: '' }], measurements: { ...current.measurements, [lineId]: { perPackageUnit: customProductUnit, looseUnit: customProductUnit } } }));
     setCustomProductName('');
     setCustomProductUnit('кг');
     setCustomProductOpen(false);
   };
+
+  const addGroup = () => {
+    const name = groupName.trim();
+    if (!name) return;
+    setState((current) => ({ ...current, groups: [...(current.groups || []), { id: `group-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name, collapsed: false }] }));
+    setGroupName('');
+  };
+  const toggleGroup = (groupId) => setState((current) => ({ ...current, groups: (current.groups || []).map((group) => group.id === groupId ? { ...group, collapsed: !group.collapsed } : group) }));
+  const assignProductToGroup = (productId, groupId) => setState((current) => ({ ...current, catalog: current.catalog.map((product) => product.id === productId ? { ...product, groupId: groupId || null } : product) }));
+  const removeGroup = (groupId) => setState((current) => ({ ...current, groups: (current.groups || []).filter((group) => group.id !== groupId), catalog: current.catalog.map((product) => product.groupId === groupId ? { ...product, groupId: null } : product) }));
 
   const toggleProduct = (id) => setState((current) => {
     const isSelected = current.selectedIds.includes(id);
@@ -235,11 +253,22 @@ function App() {
   };
 
   const resetInventory = () => setState((current) => ({ ...current, measurements: {}, notes: Object.fromEntries(Object.entries(current.notes || {}).filter(([, note]) => note && typeof note === 'object' && note.pinned)), inventoryName: 'Новая инвентаризация' }));
+  const renderCatalogItem = (product) => <button className={`catalog-item ${selected.has(product.id) ? 'selected' : ''}`} key={product.id} type="button" onClick={() => toggleProduct(product.id)}><span className="check">{selected.has(product.id) ? '✓' : '+'}</span><span><strong>{product.name}</strong><small>{product.code || product.article || 'Без кода'}{product.unit ? ` · ${product.unit}` : ''}</small></span></button>;
+  const renderCatalogSections = () => {
+    const products = filteredCatalog.slice(0, 120);
+    const sections = (state.groups || []).map((group) => {
+      const groupProducts = products.filter((product) => product.groupId === group.id);
+      if (!groupProducts.length) return null;
+      return <section className="catalog-group" key={group.id}><button className="catalog-group-heading" type="button" onClick={() => toggleGroup(group.id)}><span>{group.collapsed ? '▸' : '▾'} {group.name}</span><small>{groupProducts.length}</small></button>{!group.collapsed && <div className="catalog-group-items">{groupProducts.map(renderCatalogItem)}</div>}</section>;
+    });
+    const ungrouped = products.filter((product) => !product.groupId || !(state.groups || []).some((group) => group.id === product.groupId));
+    return <>{sections}{ungrouped.length > 0 && <section className="catalog-group ungrouped"><button className="catalog-group-heading" type="button"><span>Без группы</span><small>{ungrouped.length}</small></button><div className="catalog-group-items">{ungrouped.map(renderCatalogItem)}</div></section>}</>;
+  };
 
   return <div className="app-shell">
     <header className="topbar">
       <div className="brand"><div className="brand-mark">✓</div><div><p className="eyebrow">WAREHOUSE TOOL</p><h1>Инвентаризация</h1><span className="today-label">{TODAY_LABEL}</span></div></div>
-      <div className="top-actions"><button className="button primary" type="button" onClick={exportXlsx}>Скачать XLSX</button></div>
+      <div className="top-actions"><button className="button ghost groups-button" type="button" onClick={() => setGroupManagerOpen(true)}><span aria-hidden="true">▤</span> Группы</button><button className="button primary" type="button" onClick={exportXlsx}>Скачать XLSX</button></div>
     </header>
     {error && <div className="banner error">{error}<button onClick={() => setError('')} aria-label="Закрыть">×</button></div>}
     {message && <div className="banner success">{message}</div>}
@@ -248,8 +277,9 @@ function App() {
         <div className="progress-card"><div><strong>{enteredCount} <span>из</span> {selectedProducts.length}</strong><span>позиций посчитано</span></div><div className="progress-track"><i style={{ width: `${selectedProducts.length ? `${Math.round((enteredCount / selectedProducts.length) * 100)}%` : '0%'}` }} /></div><b>{selectedProducts.length ? Math.round((enteredCount / selectedProducts.length) * 100) : 0}%</b><button className="reset-inline-button" type="button" title="Удалит введённые количества и незакреплённые комментарии, но сохранит список товаров" onClick={resetInventory}>Сбросить ввод</button></div>
         {!selectedProducts.length ? <div className="empty-list"><span>＋</span><strong>Добавьте товары справа</strong><small>После этого здесь появятся поля для фактических остатков</small></div> : <div className="count-table"><div className="table-head"><span>Товар</span><span>В коробке</span><span>Коробки</span><span>Доп. количество</span><span>Итого</span><span>Действия</span></div>{selectedProducts.map((product, index) => { const measurement = getMeasurement(product.lineId); const total = getTotal(product.lineId, product.unit || 'шт'); const totalUnit = measurement.loose !== undefined && measurement.loose !== '' ? getUnit(product.lineId, 'looseUnit', product.unit || 'шт') : getUnit(product.lineId, 'perPackageUnit', product.unit || 'шт'); const note = state.notes[product.lineId] || { text: '', pinned: false }; return <div className="count-row" key={product.lineId}><div className="product-cell"><b>{String(index + 1).padStart(2, '0')}</b><div><strong>{product.name}</strong><small>{product.code || product.article || 'Без кода'}{product.unit ? ` · ${product.unit}` : ''}</small></div></div><div className="measure-cell"><input className="measure-input per-package" inputMode="decimal" onKeyDown={(event) => focusNextField(event, '.measure-input.per-package') } placeholder="" value={formatNumber(measurement.perPackage)} onChange={(event) => updateMeasurement(product.lineId, 'perPackage', event.target.value)} aria-label={`В одной коробке: ${product.name}`} /><select className="unit-select" value={getUnit(product.lineId, 'perPackageUnit', product.unit || 'шт')} onChange={(event) => updateMeasurement(product.lineId, 'perPackageUnit', event.target.value)} aria-label="Единица в коробке">{unitOptionsFor(product.unit).map((unit) => <option key={unit} value={unit}>{unit}</option>)}</select></div><div className="measure-cell"><input className="measure-input packages-input" inputMode="decimal" onKeyDown={(event) => focusNextField(event, '.measure-input.packages-input') } placeholder="0" value={formatNumber(measurement.packages)} onChange={(event) => updateMeasurement(product.lineId, 'packages', event.target.value)} aria-label={`Коробки: ${product.name}`} /><span>шт</span></div><div className="measure-cell"><input className="measure-input loose-input" inputMode="decimal" onKeyDown={(event) => focusNextField(event, '.measure-input.loose-input') } placeholder="0" value={formatNumber(measurement.loose)} onChange={(event) => updateMeasurement(product.lineId, 'loose', event.target.value)} aria-label={`Доп. количество: ${product.name}`} /><select className="unit-select" value={getUnit(product.lineId, 'looseUnit', product.unit || 'шт')} onChange={(event) => updateMeasurement(product.lineId, 'looseUnit', event.target.value)} aria-label="Единица доп. количества">{unitOptionsFor(product.unit).map((unit) => <option key={unit} value={unit}>{unit}</option>)}</select></div><output className={`total-output ${total === '' ? 'empty' : ''}`}>{total === '' ? '—' : typeof total === 'string' ? total : `${formatNumber(total)}${totalUnit ? ` ${totalUnit}` : ''}`}</output><div className="line-actions"><button className="duplicate-button" type="button" title="Добавить дубликат строки" onClick={() => duplicateLine(product.lineId)} aria-label={`Дублировать ${product.name}`}>+ дубль</button><button className="remove-button" type="button" onClick={() => removeProduct(product.lineId)} aria-label={`Убрать ${product.name}`}>×</button></div>{note !== undefined ? <div className={`comment-box ${note.pinned ? 'is-pinned' : ''}`}><input className="note-input" placeholder="Комментарий" value={note.text || ''} onChange={(event) => updateNote(product.lineId, event.target.value)} />{note.text?.trim() && <><button className="pin-button" type="button" title={note.pinned ? 'Открепить комментарий' : 'Закрепить комментарий'} onClick={() => togglePinnedNote(product.lineId)}><PinIcon /></button><button className="clear-note-button" type="button" title="Удалить комментарий" aria-label="Удалить комментарий" onClick={() => clearNote(product.lineId)}><CloseIcon /></button></>}</div> : <button className="note-link" type="button" onClick={() => updateNote(product.lineId, '')}>+ комментарий</button>}</div>; })}</div>}
       </section>
-      <aside className={`catalog-panel ${catalogOpen ? '' : 'is-collapsed'}`}><div className="catalog-heading"><div><span className="catalog-total">{state.catalog.length} товаров</span></div><span className="selected-count">Выбрано {selectedProducts.length}</span>{catalogOpen && <button className="custom-product-button" type="button" onClick={() => setCustomProductOpen((open) => !open)}>+ свой товар</button>}<button className="catalog-toggle" type="button" title={catalogOpen ? 'Свернуть блок товаров' : 'Раскрыть блок товаров'} aria-label={catalogOpen ? 'Свернуть блок товаров' : 'Раскрыть блок товаров'} onClick={() => setCatalogOpen((open) => !open)}>{catalogOpen ? '⟩' : '⟨'}</button></div>{catalogOpen && customProductOpen && <div className="custom-product-form"><input value={customProductName} onChange={(event) => setCustomProductName(event.target.value)} placeholder="Название товара" onKeyDown={(event) => { if (event.key === 'Enter') addCustomProduct(); }} /><select value={customProductUnit} onChange={(event) => setCustomProductUnit(event.target.value)}>{UNIT_OPTIONS.map((unit) => <option key={unit} value={unit}>{unit}</option>)}</select><button type="button" onClick={addCustomProduct}>Добавить</button></div>}{catalogOpen && <><label className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти товар или код" /></label><div className="filters"><button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>Все</button><button className={filter === 'selected' ? 'active' : ''} onClick={() => setFilter('selected')}>Выбранные</button><button className={filter === 'remaining' ? 'active' : ''} onClick={() => setFilter('remaining')}>Осталось</button></div><div className="catalog-list">{filteredCatalog.slice(0, 120).map((product) => <button className={`catalog-item ${selected.has(product.id) ? 'selected' : ''}`} key={product.id} type="button" onClick={() => toggleProduct(product.id)}><span className="check">{selected.has(product.id) ? '✓' : '+'}</span><span><strong>{product.name}</strong><small>{product.code || product.article || 'Без кода'}{product.unit ? ` · ${product.unit}` : ''}</small></span></button>)}</div>{filteredCatalog.length > 120 && <div className="list-foot">Показаны первые 120. Уточните поиск.</div>}</>}{!catalogOpen && <button className="catalog-reopen" type="button" onClick={() => setCatalogOpen(true)}>Показать ассортимент</button>}</aside>
+      <aside className={`catalog-panel ${catalogOpen ? '' : 'is-collapsed'}`}><div className="catalog-heading"><div><span className="catalog-total">{state.catalog.length} товаров</span></div><span className="selected-count">Выбрано {selectedProducts.length}</span>{catalogOpen && <button className="custom-product-button" type="button" onClick={() => setCustomProductOpen((open) => !open)}>+ свой товар</button>}<button className="catalog-toggle" type="button" title={catalogOpen ? 'Свернуть блок товаров' : 'Раскрыть блок товаров'} aria-label={catalogOpen ? 'Свернуть блок товаров' : 'Раскрыть блок товаров'} onClick={() => setCatalogOpen((open) => !open)}>{catalogOpen ? '⟩' : '⟨'}</button></div>{catalogOpen && customProductOpen && <div className="custom-product-form"><input value={customProductName} onChange={(event) => setCustomProductName(event.target.value)} placeholder="Название товара" onKeyDown={(event) => { if (event.key === 'Enter') addCustomProduct(); }} /><select value={customProductUnit} onChange={(event) => setCustomProductUnit(event.target.value)}>{UNIT_OPTIONS.map((unit) => <option key={unit} value={unit}>{unit}</option>)}</select><button type="button" onClick={addCustomProduct}>Добавить</button></div>}{catalogOpen && <><label className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти товар или код" /></label><div className="filters"><button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>Все</button><button className={filter === 'selected' ? 'active' : ''} onClick={() => setFilter('selected')}>Выбранные</button><button className={filter === 'remaining' ? 'active' : ''} onClick={() => setFilter('remaining')}>Осталось</button></div><div className="catalog-list">{renderCatalogSections()}</div>{filteredCatalog.length > 120 && <div className="list-foot">Показаны первые 120. Уточните поиск.</div>}</>}{!catalogOpen && <button className="catalog-reopen" type="button" onClick={() => setCatalogOpen(true)}>Показать ассортимент</button>}</aside>
     </main>}
+    {groupManagerOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setGroupManagerOpen(false); }}><section className="groups-modal" role="dialog" aria-modal="true" aria-labelledby="groups-title"><div className="groups-modal-header"><div><p className="eyebrow">НАСТРОЙКА СПИСКА</p><h2 id="groups-title">Группы товаров</h2></div><button className="modal-close" type="button" onClick={() => setGroupManagerOpen(false)} aria-label="Закрыть">×</button></div><div className="group-create"><input value={groupName} onChange={(event) => setGroupName(event.target.value)} placeholder="Название новой группы" onKeyDown={(event) => { if (event.key === 'Enter') addGroup(); }} /><button className="button primary" type="button" onClick={addGroup}>＋ Добавить группу</button></div>{state.groups?.length ? <div className="groups-list">{state.groups.map((group) => <div className="group-manager-row" key={group.id}><span>{group.name}</span><button className="group-delete" type="button" onClick={() => removeGroup(group.id)} title="Удалить группу">Удалить</button></div>)}</div> : <p className="groups-empty">Групп пока нет. Создайте первую группу выше.</p>}<label className="group-search"><span>⌕</span><input value={groupManagerQuery} onChange={(event) => setGroupManagerQuery(event.target.value)} placeholder="Найти товар для добавления в группу" /></label><div className="group-products-list">{managerProducts.slice(0, 200).map((product) => <div className="group-product-row" key={product.id}><span><strong>{product.name}</strong><small>{product.code || product.article || 'Без кода'}</small></span><select value={product.groupId || ''} onChange={(event) => assignProductToGroup(product.id, event.target.value)}><option value="">Без группы</option>{(state.groups || []).map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select></div>)}</div>{managerProducts.length > 200 && <div className="list-foot">Показаны первые 200. Уточните поиск.</div>}</section></div>}
     <footer className="privacy-note">Локальная работа · ассортимент и инвентаризация остаются в браузере</footer>
   </div>;
 }
