@@ -160,7 +160,7 @@ function App() {
       if (!group.collapsed) products.forEach((product) => ordered.push({ ...product, rowIndex: rowIndex++ }));
     });
     const ungrouped = selectedProducts.filter((product) => !state.inventoryLines.find((line) => line.lineId === product.lineId)?.groupId);
-    if (groups.length && ungrouped.length) ordered.push({ __ungroupedDivider: true });
+    if (groups.length && ungrouped.length) ordered.push({ __groupHeader: true, groupId: '', name: 'Без группы', collapsed: false, count: ungrouped.length });
     ungrouped.forEach((product) => ordered.push({ ...product, __ungrouped: true, rowIndex: rowIndex++ }));
     return ordered;
   }, [selectedProducts, state.groups, state.inventoryLines]);
