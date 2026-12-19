@@ -288,7 +288,16 @@ function App() {
   };
 
   const resetInventory = () => setState((current) => ({ ...current, measurements: Object.fromEntries(Object.entries(current.measurements || {}).map(([lineId, measurement]) => [lineId, { perPackage: measurement?.perPackage, perPackageUnit: measurement?.perPackageUnit, looseUnit: measurement?.looseUnit }])), notes: Object.fromEntries(Object.entries(current.notes || {}).filter(([, note]) => note && typeof note === 'object' && note.pinned)), inventoryName: 'Новая инвентаризация' }));
-  const renderCatalogItem = (product) => <button className={`catalog-item ${selected.has(product.id) ? 'selected' : ''}`} key={product.id} type="button" onClick={() => toggleProduct(product.id)}><span className="check">{selected.has(product.id) ? '✓' : '+'}</span><span><strong>{product.name}</strong><small>{product.code || product.article || 'Без кода'}{product.unit ? ` · ${product.unit}` : ''}</small></span></button>;
+  const removeCustomProduct = (productId) => {
+    if (!String(productId).startsWith('custom-')) return;
+    if (!window.confirm('Удалить этот свой товар из ассортимента?')) return;
+    setState((current) => {
+      const lineIds = current.inventoryLines.filter((line) => line.productId === productId).map((line) => line.lineId);
+      return { ...current, catalog: current.catalog.filter((product) => product.id !== productId), selectedIds: current.selectedIds.filter((id) => id !== productId), inventoryLines: current.inventoryLines.filter((line) => line.productId !== productId), measurements: Object.fromEntries(Object.entries(current.measurements || {}).filter(([id]) => !lineIds.includes(id))), notes: Object.fromEntries(Object.entries(current.notes || {}).filter(([id]) => !lineIds.includes(id))) };
+    });
+  };
+
+  const renderCatalogItem = (product) => <div className={`catalog-item ${selected.has(product.id) ? 'selected' : ''}`} key={product.id}><button className="catalog-item-main" type="button" onClick={() => toggleProduct(product.id)}><span className="check">{selected.has(product.id) ? '✓' : '+'}</span><span><strong>{product.name}</strong><small>{product.code || product.article || 'Без кода'}{product.unit ? ` · ${product.unit}` : ''}</small></span></button>{String(product.id).startsWith('custom-') && <button className="custom-product-delete" type="button" title="Удалить свой товар" aria-label={`Удалить ${product.name}`} onClick={() => removeCustomProduct(product.id)}>×</button>}</div>;
   const renderCatalogSections = () => filteredCatalog.slice(0, 120).map(renderCatalogItem);
 
   return <div className="app-shell">
