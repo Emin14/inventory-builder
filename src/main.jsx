@@ -264,6 +264,26 @@ function App() {
     next?.focus();
   };
 
+  const exportHtml = () => {
+    if (!selectedProducts.length) { setError('Сначала добавьте товары в инвентаризацию.'); return; }
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[character]));
+    const rows = selectedProducts.map((product, index) => {
+      const measurement = getMeasurement(product.lineId);
+      const total = getTotal(product.lineId, product.unit || 'шт');
+      const totalUnit = measurement.loose !== undefined && measurement.loose !== '' ? getUnit(product.lineId, 'looseUnit', product.unit || 'шт') : getUnit(product.lineId, 'perPackageUnit', product.unit || 'шт');
+      return `<tr><td>${index + 1}</td><td>${escapeHtml(product.name)}</td><td>${escapeHtml(product.code || product.article)}</td><td>${escapeHtml(product.unit)}</td><td>${escapeHtml(measurement.perPackage === undefined ? '' : formatNumber(measurement.perPackage))} ${escapeHtml(getUnit(product.lineId, 'perPackageUnit', product.unit || 'шт'))}</td><td>${escapeHtml(measurement.packages === undefined ? '' : formatNumber(measurement.packages))} шт</td><td>${escapeHtml(measurement.loose === undefined ? '' : formatNumber(measurement.loose))} ${escapeHtml(getUnit(product.lineId, 'looseUnit', product.unit || 'шт'))}</td><td>${escapeHtml(total === '' ? '' : typeof total === 'string' ? total : `${formatNumber(total)} ${totalUnit}`)}</td><td>${escapeHtml(state.notes[product.lineId]?.text || '')}</td></tr>`;
+    }).join('');
+    const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(state.inventoryName || 'Инвентаризация')}</title><style>body{font-family:Arial,sans-serif;color:#17212f;margin:32px}h1{font-size:24px;margin:0 0 6px}p{color:#667085;margin:0 0 20px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #dbe3ee;padding:8px;text-align:left;vertical-align:top}th{background:#f1f5f9;font-weight:700}tr:nth-child(even){background:#f8fafc}@media print{body{margin:12mm}table{font-size:10px}}</style></head><body><h1>${escapeHtml(state.inventoryName || 'Инвентаризация')}</h1><p>${escapeHtml(TODAY_LABEL)}</p><table><thead><tr><th>№</th><th>Товар</th><th>Код</th><th>Единица</th><th>В коробке</th><th>Коробки</th><th>Доп. количество</th><th>Итого</th><th>Комментарий</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${state.inventoryName || 'инвентаризация'}.html`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setMessage('HTML-файл сохранён');
+    window.setTimeout(() => setMessage(''), 2200);
+  };
+
   const exportXlsx = () => {
     const rows = selectedProducts.map((product, index) => ({
       '№': index + 1,
@@ -304,7 +324,7 @@ function App() {
   return <div className="app-shell">
     <header className="topbar">
       <div className="brand"><div className="brand-mark">✓</div><div><p className="eyebrow">WAREHOUSE TOOL</p><h1>Инвентаризация</h1><span className="today-label">{TODAY_LABEL}</span></div></div>
-      <div className="top-actions"><button className="button primary" type="button" onClick={exportXlsx}>Скачать XLSX</button></div>
+      <div className="top-actions"><button className="button ghost" type="button" onClick={exportHtml}>Скачать HTML</button><button className="button primary" type="button" onClick={exportXlsx}>Скачать XLSX</button></div>
     </header>
     {error && <div className="banner error">{error}<button onClick={() => setError('')} aria-label="Закрыть">×</button></div>}
     {message && <div className="banner success">{message}</div>}
