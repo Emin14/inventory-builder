@@ -176,6 +176,10 @@
   .count-row .product-cell{grid-column:1 / -1;grid-row:1;align-items:flex-start;gap:8px}
   .product-cell>b{width:22px;flex:0 0 22px;font-size:11px}
   .product-cell small{display:none}
+  .count-row .product-cell>div{flex:1;min-width:0}
+  .phone-comment-toggle{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;margin:-4px -2px 0 2px;padding:6px;border:0;border-radius:7px;background:transparent;color:#98a2b3}
+  .phone-comment-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .phone-comment-toggle.has-comment,.phone-comment-toggle:focus-visible{color:#1f6feb;background:#edf4ff}
   .phone-product-summary{grid-column:1 / -1;grid-row:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) 44px;align-items:center;gap:8px;min-width:0}
   .phone-product-summary>small{font-size:11px;line-height:1.4;color:#8490a2;overflow-wrap:anywhere}
   .count-row .phone-product-summary .total-output{grid-column:2;grid-row:1;text-align:right;font-size:16px;min-width:0}
@@ -199,7 +203,7 @@
   .phone-unit-menu button[aria-selected="true"]{background:#edf4ff;color:#1f6feb}
   .count-row .measure-cell .measure-input{padding-right:42px}
   .phone-line-actions{position:relative;grid-column:3;grid-row:3;justify-self:end;align-self:center}
-  .phone-actions-trigger{display:grid;place-items:center;min-width:44px;height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:#98a2b3;font-size:21px;line-height:1}
+  .phone-actions-trigger{display:grid;place-items:center;width:32px;min-width:32px;height:30px;margin:7px 6px;padding:0;border:1px solid #dbe3ee;border-radius:7px;background:#fff;color:#7a8798;font-size:21px;line-height:1}.phone-actions-trigger::before{content:'';position:absolute;inset:0}
   .phone-actions-trigger[aria-expanded="true"]{background:#edf4ff;border-color:#b4cef1;color:#1f6feb}
   .phone-actions-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:36;width:240px;max-width:calc(100vw - 48px);max-height:260px;overflow-y:auto;padding:5px;border:1px solid #dbe3ee;border-radius:10px;background:#fff;box-shadow:0 6px 24px #172b4d26}
   .phone-actions-menu button{display:block;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:#344054;text-align:left;overflow-wrap:anywhere;font-size:14px;line-height:1.4}
