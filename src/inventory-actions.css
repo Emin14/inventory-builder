@@ -1,0 +1,18 @@
+/* Selected pair: soft pink reset and pale blue download (former variant 8). */
+.inventory-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:8px;min-width:0;margin-top:-12px;margin-bottom:12px;padding-right:56px}
+.inventory-actions .inventory-action{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;box-sizing:border-box;width:auto;min-width:0;height:44px;min-height:44px;margin:0;padding:0 12px;border:1px solid #dbe3ee;border-radius:8px;background:#fff;color:#526174;font-family:inherit;font-size:12px;font-weight:600;line-height:1.2;white-space:nowrap;cursor:pointer}
+.inventory-actions .inventory-action:hover{background:#f5f8fc}
+.inventory-actions .inventory-action:focus-visible{outline:2px solid #1f6feb;outline-offset:3px}
+.inventory-actions .inventory-action--download{background:#edf4ff;border-color:#cfdef4;color:#2464b1}
+.inventory-actions .inventory-action--download:hover{background:#e2edff;border-color:#bdcff0}
+.inventory-actions .inventory-action--reset{background:#fff5f5;border-color:#eddade;color:#99585e}
+.inventory-actions .inventory-action--reset:hover{background:#fbecee;border-color:#e5c4c8;color:#86474d}
+.inventory-action-label-compact{display:none}
+.app-shell.catalog-placement-3 .inventory-panel>.progress-card{margin-right:0;margin-bottom:14px}
+@media(max-width:700px){
+  .inventory-actions{gap:6px;margin-top:0;padding-top:12px}
+  .inventory-actions .inventory-action{padding:0 8px;font-size:12px}
+  .inventory-action-label-full{display:none}
+  .inventory-action-label-compact{display:inline}
+  .app-shell.catalog-placement-3 .progress-card{grid-template-columns:minmax(0,1fr) auto}
+}

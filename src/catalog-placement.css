@@ -1,0 +1,28 @@
+/* Selected layout 3: one short edge tab, never a full-height collapsed rail. */
+.app-shell.catalog-placement-3 .workspace,
+.app-shell.catalog-placement-3 .workspace.catalog-collapsed{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-items:start}
+.app-shell.catalog-placement-3 .inventory-panel{grid-column:1;grid-row:1;width:100%;min-width:0}
+.app-shell.catalog-placement-3 .inventory-panel>.progress-card{margin-right:56px}
+.catalog-placement-slot{display:block;visibility:hidden;pointer-events:none;width:44px;height:44px}
+.catalog-corner-slot{position:absolute;top:12px;right:0}
+.app-shell.catalog-placement-3 .catalog-side-control{position:fixed;left:0;top:0;z-index:44;grid-column:auto;grid-row:auto;align-self:auto;width:44px;height:44px;margin:0;border:0;background:transparent}
+.app-shell.catalog-placement-3 .catalog-side-control .catalog-launch{transform:none}
+.app-shell.catalog-placement-3 .workspace.catalog-collapsed .catalog-toggle{border:1px solid #dbe3ee;background:#fff;color:#7a8798;border-radius:8px 0 0 8px;box-shadow:none}
+.app-shell.catalog-placement-3 .catalog-panel:not(.is-collapsed){position:fixed;z-index:43;left:auto;top:var(--catalog-frame-top,16px);right:var(--catalog-frame-right,16px);bottom:16px;width:416px;min-width:0;max-width:calc(100vw - 20px);height:auto;max-height:calc(100dvh - var(--catalog-frame-top,16px) - 16px);grid-column:auto;grid-row:auto;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.app-shell.catalog-placement-3 .tablet-catalog-backdrop{display:block;position:fixed;inset:0;z-index:42;border:0;padding:0;background:#17212f33}
+.app-shell.catalog-placement-3 .catalog-panel:not(.is-collapsed)>:not(.catalog-list){flex-shrink:0}
+.app-shell.catalog-placement-3 .catalog-panel:not(.is-collapsed) .catalog-heading{padding-right:var(--catalog-header-padding,64px)}
+.app-shell.catalog-placement-3 .catalog-panel:not(.is-collapsed) .catalog-list{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}
+/* Final double-chevron control in both states. */
+.app-shell.catalog-placement-3 .workspace:not(.catalog-collapsed) .catalog-toggle{border:1px solid transparent;background:transparent;border-radius:8px;box-shadow:none;color:#667085}
+.app-shell.catalog-placement-3 .catalog-toggle svg{width:20px;height:20px;stroke-width:1.6}
+@media(max-width:700px){
+  .app-shell.catalog-placement-3 .catalog-panel .filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:0 8px 10px}
+  .app-shell.catalog-placement-3 .catalog-panel .filters button{min-width:0;width:100%;min-height:44px;padding:0 2px;font-size:10.5px;white-space:nowrap}
+}
+@media(min-width:1201px){
+  .app-shell.catalog-placement-3 .workspace:not(.catalog-collapsed){grid-template-columns:minmax(0,1fr) clamp(320px,30vw,416px);column-gap:12px}
+  .app-shell.catalog-placement-3 .catalog-panel:not(.is-collapsed){position:sticky;grid-column:2;grid-row:1;align-self:start;top:24px;left:auto;right:auto;bottom:auto;width:100%;max-width:none;height:calc(100dvh - max(24px,var(--catalog-desktop-top,120px)) - 16px);max-height:calc(100dvh - max(24px,var(--catalog-desktop-top,120px)) - 16px);box-shadow:none}
+  .app-shell.catalog-placement-3 .catalog-panel:not(.is-collapsed) .catalog-heading{min-height:var(--catalog-header-min-height,68px)}
+  .app-shell.catalog-placement-3 .tablet-catalog-backdrop{display:none}
+}
