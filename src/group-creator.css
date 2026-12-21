@@ -1,0 +1,10 @@
+/* Fixed right-aligned trigger; editor uses the shared native creator modal. */
+.group-creator{position:relative;display:flex;align-items:center;min-width:0;min-height:44px;padding:0 14px;border-bottom:1px solid #edf1f6;background:#fff}
+.group-create-trigger{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin:0;padding:0 4px;border:0;border-radius:6px;background:transparent;color:#1f6feb;font-family:inherit;font-size:12px;font-weight:550;line-height:1.3;white-space:nowrap;cursor:pointer}
+.group-create-trigger:hover{color:#185ac4;background:#f6f9fd}
+.group-create-trigger-label{display:inline-flex;align-items:center;gap:6px}
+.group-create-plus{font-size:17px;font-weight:400;line-height:1}
+.group-create-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.group-creator--right{justify-content:flex-end}
+.group-create-trigger:focus-visible{outline:2px solid #1f6feb;outline-offset:2px}
+@media(max-width:700px){.group-creator{padding-left:10px;padding-right:10px}}
