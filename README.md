@@ -16,6 +16,21 @@ npm install
 npm run dev
 ```
 
+## Публикация через GitHub Actions
+
+Сайт: https://emin14.github.io/inventory-builder/
+
+1. В репозитории откройте **Settings → Pages**.
+2. В **Build and deployment → Source** выберите **GitHub Actions**.
+3. После push в `main` workflow **Deploy to GitHub Pages** выполнит `npm ci`, `npm test`, `npm run build` и опубликует `dist`.
+4. Повторный запуск доступен в **Actions → Deploy to GitHub Pages → Run workflow**.
+
+Дополнительные токены и секреты не нужны: workflow использует автоматический `GITHUB_TOKEN` с ограниченными правами. Публикация запускается только после успешных тестов и сборки.
+
+Production-сборка использует путь `/inventory-builder/`, локальный dev-сервер — `/`. Для локальной проверки production-сборки выполните `npm run build` и `npm run preview`, затем откройте адрес с `/inventory-builder/`.
+
+Встроенные JSON-файлы ассортимента доступны всем посетителям сайта. Результаты инвентаризации остаются в `localStorage` конкретного браузера и не синхронизируются между устройствами. Локальный dev-сайт и GitHub Pages имеют разное хранилище; перед переходом сохраните нужную инвентаризацию через скачивание.
+
 ## Сценарий
 
 1. Откройте приложение — встроенный ассортимент загрузится автоматически.
